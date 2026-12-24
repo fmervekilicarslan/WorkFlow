@@ -1,0 +1,15 @@
+@model ConfirmEmailViewModel
+@{ ViewData["Title"] = "E-posta adresini onayla"; ViewData["PenPage"] = "account"; }
+<div class="pen-auth"><section class="pen-form-card">
+    <header><h1>E-posta adresini onayla</h1></header>
+    <p>Adres doğrulamasını tamamlamak için WorkFlow hesabının parolasını gir.</p>
+    <form asp-action="ConfirmEmail" method="post">
+        <input asp-for="UserId" type="hidden" /><input asp-for="Token" type="hidden" />
+        <div asp-validation-summary="All" class="pen-field-error" role="alert"></div>
+        <div class="pen-form-fields"><div class="pen-field"><label asp-for="Password">Parola</label>
+            <input asp-for="Password" type="password" autocomplete="current-password" required />
+            <span asp-validation-for="Password" class="pen-field-error"></span>
+        </div></div>
+        <div class="pen-form-actions"><a class="pen-button pen-secondary" asp-action="VerifyEmail">Yeni bağlantı iste</a><button class="pen-button pen-primary" type="submit">E-posta adresini onayla</button></div>
+    </form>
+</section></div>

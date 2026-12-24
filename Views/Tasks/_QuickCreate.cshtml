@@ -1,0 +1,26 @@
+@model TaskCreateViewModel
+<form asp-controller="Tasks" asp-action="Create" asp-route-quick="true" method="post" novalidate data-quick-create-form>
+    <input asp-for="ReturnView" type="hidden" /><input asp-for="ReturnProjectId" type="hidden" />
+    <div class="pen-quick-heading"><h2 id="quick-task-heading">Yeni görev</h2><button class="pen-icon-button" type="button" data-close-quick aria-label="Pencereyi kapat"><partial name="_PenIcon" model='"x"' /></button></div>
+    <div asp-validation-summary="All" class="pen-validation" role="alert" tabindex="-1"></div>
+    <div class="pen-field">
+        <label asp-for="Title">Başlık</label>
+        <input asp-for="Title" maxlength="120" required placeholder="Ne yapılması gerekiyor?" />
+        <span asp-validation-for="Title" class="pen-field-error"></span>
+    </div>
+    <div class="pen-field">
+        <label asp-for="Description">Açıklama</label>
+        <textarea asp-for="Description" rows="3" maxlength="1000" placeholder="Açıklama ekle"></textarea>
+        <span asp-validation-for="Description" class="pen-field-error"></span>
+    </div>
+    <partial name="_ProjectPicker" model="Model" />
+    <div class="pen-field"><label asp-for="Kind">Tür</label><div class="pen-select-wrap pen-kind-select" data-kind-field><span aria-hidden="true"><partial name="_TaskKind" model="Model.Kind" /></span><select asp-for="Kind" data-kind-select><option value="0">Görev</option><option value="1">Hata</option><option value="2">Özellik</option><option value="3">İyileştirme</option></select></div><span asp-validation-for="Kind" class="pen-field-error"></span></div>
+    <div class="pen-field-grid">
+        <div class="pen-field"><label asp-for="Status">Durum</label><select asp-for="Status"><option value="0">Yapılacak</option><option value="1">Devam ediyor</option><option value="2">Tamamlandı</option></select></div>
+        <div class="pen-field"><label asp-for="Priority">Öncelik</label><select asp-for="Priority"><option value="2">Düşük</option><option value="1">Normal</option><option value="0">Yüksek</option><option value="3">Kritik</option></select></div>
+    </div>
+    <partial name="_AssigneePicker" model="Model" />
+    <div class="pen-field"><label asp-for="DueDate">Son teslim tarihi</label><input asp-for="DueDate" type="text" asp-format="{0:dd.MM.yyyy}" inputmode="numeric" placeholder="GG.AA.YYYY" /><span asp-validation-for="DueDate" class="pen-field-error"></span></div>
+    <p class="pen-field-error" data-quick-error role="status"></p>
+    <div class="pen-form-actions"><a asp-controller="Tasks" asp-action="Create" asp-route-projectId="@Model.ProjectId" data-quick-full-form>Detaylı form</a><button type="submit" class="pen-button pen-primary">Görev oluştur</button></div>
+</form>

@@ -1,0 +1,16 @@
+@model EmailConfirmationViewModel
+@{ ViewData["Title"] = "E-posta doğrulama"; ViewData["PenPage"] = "account"; }
+<div class="pen-auth">
+    <section class="pen-form-card">
+        <header><h1>E-posta adresini doğrula</h1></header>
+        <p>Gelen kutundaki bağlantıyı aç. Bağlantı 24 saat geçerlidir.</p>
+        <form asp-action="VerifyEmail" method="post">
+            <div asp-validation-summary="All" class="pen-field-error" role="alert"></div>
+            <div class="pen-form-fields"><div class="pen-field">
+                <label asp-for="Email">E-posta</label><input asp-for="Email" type="email" autocomplete="email" required />
+                <span asp-validation-for="Email" class="pen-field-error"></span>
+            </div></div>
+            <div class="pen-form-actions"><a class="pen-button pen-secondary" asp-action="Login">Giriş yap</a><button class="pen-button pen-primary" type="submit">Doğrulama bağlantısı gönder</button></div>
+        </form>
+    </section>
+</div>

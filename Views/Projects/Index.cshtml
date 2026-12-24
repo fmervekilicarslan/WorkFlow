@@ -1,0 +1,31 @@
+@model ProjectIndexViewModel
+@{ ViewData["Title"] = "Projelerim"; ViewData["PenPage"] = "projects"; string IconName(string icon) => icon switch { "folder" => "Klasör", "briefcase" => "Çanta", "code" => "Kod", "star" => "Yıldız", "rocket" => "Roket", "book" => "Kitap", "users" => "Ekip", "chart" => "Grafik", "globe" => "Dünya", "heart" => "Kalp", "lightbulb" => "Fikir", "shield" => "Kalkan", _ => "Proje" }; }
+<div class="pen-mobile-context">Projelerim</div>
+<div class="pen-heading"><div><p class="pen-eyebrow">ÇALIŞMA ALANI</p><h1>Projelerim</h1><p>Projelerini ve çalışmalarını bir arada yönet.</p></div><a class="pen-button pen-primary" asp-action="Create"><partial name="_PenIcon" model='"plus"' />Yeni proje</a></div>
+<partial name="_PenFeedback" />
+@foreach (var archived in new[] { false, true })
+{
+    var projects = Model.Projects.Where(project => project.IsArchived == archived).ToList();
+    <section class="pen-project-section" aria-labelledby="@(archived ? "archived-projects" : "active-projects")">
+        <div class="pen-project-section-heading"><h2 id="@(archived ? "archived-projects" : "active-projects")">@(archived ? "Arşivlenen projeler" : "Aktif projeler")</h2><span>@projects.Count</span></div>
+        @if (projects.Count == 0) { <p class="pen-project-empty">@(archived ? "Arşivlenmiş proje yok." : "Henüz aktif proje yok.")</p> }
+        else { <div class="pen-project-grid">@foreach (var project in projects) {
+            var card = Model.Cards.GetValueOrDefault(project.Id);
+            var percent = card is null || card.Total == 0 ? 0 : (int)Math.Round(100d * card.Completed / card.Total);
+            <a class="pen-project-card" asp-action="Details" asp-route-id="@project.Id">
+                <span class="pen-project-mark" style="--project-color:@project.Color" aria-hidden="true" title="@project.Name · @IconName(project.Icon)"><partial name="_PenIcon" model="project.Icon" /></span>
+                <span class="pen-project-card-body">
+                    <strong>@project.Name</strong><span class="pen-project-code">@project.Code @(project.IsDefault ? "· Varsayılan" : "") · @project.Permissions.Role</span>
+                    <span class="pen-project-description">@(string.IsNullOrWhiteSpace(project.Description) ? "Açıklama eklenmemiş." : project.Description)</span>
+                    @if (card is not null)
+                    {
+                        <span class="pen-project-progress-label">@card.Completed / @card.Total görev tamamlandı · %@percent</span>
+                        <progress value="@card.Completed" max="@Math.Max(1, card.Total)" aria-label="@project.Name tamamlanan görevler"></progress>
+                        <span class="pen-project-members" aria-label="Proje üyeleri">@foreach (var member in card.Members.Take(4)) { <span class="pen-assignee-avatar" title="@member.Name">@if (member.PhotoKey.HasValue) { <img src="@Url.Action("Avatar", "Collaboration", new { projectId = project.Id, userId = member.UserId })" alt="@member.Name" /> } else { @System.Globalization.StringInfo.GetNextTextElement(member.Name).ToUpperInvariant() }</span> } @if (card.Members.Count > 4) { <span>+@(card.Members.Count - 4)</span> }</span>
+                    }
+                </span>
+                <span class="pen-project-arrow" aria-hidden="true">→</span>
+            </a>
+        }</div> }
+    </section>
+}

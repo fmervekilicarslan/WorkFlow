@@ -1,0 +1,14 @@
+@model ProjectDetailsViewModel
+@{ var project = Model.Project; var summary = Model.Summary; var percent = summary.Total == 0 ? 0 : (int)Math.Round(100d * summary.Completed / summary.Total); ViewData["Title"] = project.Name; ViewData["PenPage"] = "projects"; ViewData["SelectedProject"] = project; }
+<a class="pen-back" asp-action="Index"><partial name="_PenIcon" model='"back"' />Projelerime dön</a>
+<div class="pen-heading pen-project-detail-heading"><div><p class="pen-eyebrow">@project.Code @(project.IsArchived ? "· ARŞİVLENDİ" : "")</p><h1>@project.Name</h1><p>@(string.IsNullOrWhiteSpace(project.Description) ? "Bu proje için açıklama eklenmemiş." : project.Description)</p></div><div class="pen-project-actions">@if (project.Permissions.CanManageProject) { <a class="pen-button pen-secondary" asp-action="Edit" asp-route-id="@project.Id">Düzenle</a> } @if (project.Permissions.CanArchiveProject) { <form asp-action="@(project.IsArchived ? "Restore" : "Archive")" asp-route-id="@project.Id" method="post"><button class="pen-button pen-secondary" type="submit">@(project.IsArchived ? "Arşivden çıkar" : "Arşivle")</button></form> }</div></div>
+@{ ViewData["ProjectTab"] = "overview"; }
+<partial name="_ProjectTabs" model="project" />
+<partial name="_PenFeedback" />
+<section class="pen-summary" aria-label="Proje görev özeti">
+    <div><span class="pen-metric-icon total"><partial name="_PenIcon" model='"layers"' /></span><div><strong>@summary.Total</strong><span>Toplam görev</span></div></div>
+    <div><span class="pen-metric-icon todo"><partial name="_PenIcon" model='"circle"' /></span><div><strong>@summary.Todo</strong><span>Yapılacak</span></div></div>
+    <div><span class="pen-metric-icon progress"><partial name="_PenIcon" model='"progress"' /></span><div><strong>@summary.InProgress</strong><span>Devam ediyor</span></div></div>
+    <div><span class="pen-metric-icon completed"><partial name="_PenIcon" model='"check-circle"' /></span><div><strong>@summary.Completed</strong><span>Tamamlandı</span></div></div>
+</section>
+<section class="pen-detail-card pen-project-overview"><div class="pen-project-section-heading"><h2>İlerleme</h2><strong>%@percent</strong></div><progress value="@summary.Completed" max="@(Math.Max(1, summary.Total))" aria-label="Tamamlanan görevler">%@percent</progress><p>@summary.Total görevden @summary.Completed tanesi tamamlandı.</p></section>

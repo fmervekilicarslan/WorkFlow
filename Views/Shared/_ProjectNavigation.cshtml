@@ -1,0 +1,23 @@
+@model IEnumerable<WorkFlow.Mvc.Models.Project>
+@{ var selected = ViewData["SelectedProject"] as WorkFlow.Mvc.Models.Project; var page = ViewData["PenPage"] as string; string IconName(string icon) => icon switch { "folder" => "Klasör", "briefcase" => "Çanta", "code" => "Kod", "star" => "Yıldız", "rocket" => "Roket", "book" => "Kitap", "users" => "Ekip", "chart" => "Grafik", "globe" => "Dünya", "heart" => "Kalp", "lightbulb" => "Fikir", "shield" => "Kalkan", _ => "Proje" }; }
+<div class="pen-project-navigation" data-project-navigation>
+    <p class="pen-menu-label">PROJELER</p>
+    <div class="pen-project-navigation-list" data-project-active>
+        @foreach (var project in Model.Where(project => !project.IsArchived))
+        {
+            <a asp-controller="Projects" asp-action="Details" asp-route-id="@project.Id" data-project-id="@project.Id" title="@project.Name" aria-current="@(selected?.Id == project.Id ? "page" : null)"><span class="pen-project-nav-icon" style="--project-color:@project.Color" title="@project.Name · @IconName(project.Icon)"><partial name="_PenIcon" model="project.Icon" /></span><span>@project.Name</span></a>
+        }
+    </div>
+    @if (Model.Any(project => project.IsArchived))
+    {
+        <details class="pen-project-archive" data-project-archived open="@(selected?.IsArchived == true)">
+            <summary>Arşivlenen projeler</summary>
+            <div class="pen-project-navigation-list">
+                @foreach (var project in Model.Where(project => project.IsArchived))
+                {
+                    <a asp-controller="Projects" asp-action="Details" asp-route-id="@project.Id" data-project-id="@project.Id" title="@project.Name" aria-current="@(selected?.Id == project.Id ? "page" : null)"><span class="pen-project-nav-icon" style="--project-color:@project.Color" title="@project.Name · @IconName(project.Icon)"><partial name="_PenIcon" model="project.Icon" /></span><span>@project.Name</span></a>
+                }
+            </div>
+        </details>
+    }
+</div>

@@ -1,0 +1,152 @@
+@model WorkFlow.Mvc.ViewModels.ProjectMembersViewModel
+@using WorkFlow.Mvc.Models
+@{
+    var project = Model.Project;
+    ViewData["Title"] = "Proje üyeleri";
+    ViewData["PenPage"] = "projects";
+    ViewData["SelectedProject"] = project;
+    ViewData["ProjectTab"] = "members";
+    string RoleName(ProjectRole role) => role switch
+    {
+        ProjectRole.Owner => "Sahip",
+        ProjectRole.Admin => "Yönetici",
+        ProjectRole.Member => "Üye",
+        _ => "Görüntüleyici"
+    };
+    string StatusName(object status) => status.ToString() switch
+    {
+        "Pending" => "Bekliyor",
+        "Accepted" => "Kabul edildi",
+        "Rejected" => "Reddedildi",
+        "Cancelled" => "İptal edildi",
+        _ => status.ToString() ?? ""
+    };
+}
+<a class="pen-back" asp-action="Details" asp-route-id="@project.Id"><partial name="_PenIcon" model='"back"' />Projeye dön</a>
+<div class="pen-heading">
+    <div>
+        <p class="pen-eyebrow">@project.Code</p>
+        <h1>Proje üyeleri</h1>
+        <p>@project.Name projesine erişimi yönetin.</p>
+    </div>
+</div>
+<partial name="_ProjectTabs" model="project" />
+<partial name="_PenFeedback" />
+<div class="pen-collaboration" data-project-members>
+    @if (project.Permissions.CanManageMembers && !project.IsArchived)
+    {
+        <section class="pen-detail-card pen-invite-card" aria-labelledby="invite-heading">
+            <div>
+                <h2 id="invite-heading">Üye davet et</h2>
+                <p>Kayıtlı bir kullanıcının e-posta adresini girin. Davet uygulama içinde iletilir.</p>
+            </div>
+            <form asp-action="Invite" asp-route-id="@project.Id" method="post" class="pen-invite-form">
+                <div asp-validation-summary="All" class="pen-validation" role="alert"></div>
+                <div class="pen-field">
+                    <label for="invite-email">E-posta</label>
+                    <input id="invite-email" name="email" type="email" value="@Model.InviteEmail" autocomplete="email" required />
+                </div>
+                <div class="pen-field">
+                    <label for="invite-role">Rol</label>
+                    <select id="invite-role" name="role">
+                        <option value="Member" selected="@(Model.InviteRole == ProjectRole.Member)">Üye</option>
+                        <option value="Viewer" selected="@(Model.InviteRole == ProjectRole.Viewer)">Görüntüleyici</option>
+                        @if (project.Permissions.Role == ProjectRole.Owner)
+                        {
+                            <option value="Admin" selected="@(Model.InviteRole == ProjectRole.Admin)">Yönetici</option>
+                        }
+                    </select>
+                </div>
+                <button class="pen-button pen-primary" type="submit">Davet gönder</button>
+                <p class="pen-invite-help">Üye görevleri yönetebilir. Görüntüleyici yalnızca okuyabilir. Yönetici proje ayarlarını ve üyeleri yönetebilir.</p>
+            </form>
+        </section>
+    }
+    <section class="pen-detail-card" aria-labelledby="members-heading">
+        <div class="pen-project-section-heading">
+            <h2 id="members-heading">Üyeler</h2>
+            <span>@Model.Members.Count</span>
+        </div>
+        <div class="pen-member-list">
+        @foreach (var member in Model.Members)
+        {
+            var name = member.Name;
+            var canManage = project.Permissions.CanManageMembers && !project.IsArchived
+                && member.Role != ProjectRole.Owner
+                && (project.Permissions.Role == ProjectRole.Owner || member.Role != ProjectRole.Admin);
+            <div class="pen-member-row" data-member-row>
+                <span class="pen-member-avatar" aria-hidden="true">
+                    @if (member.PhotoKey.HasValue)
+                    {
+                        <img src="@Url.Action("Avatar", "Collaboration", new { projectId = project.Id, userId = member.UserId })" alt="" />
+                    }
+                    else
+                    {
+                        @(name.Length > 0 ? System.Globalization.StringInfo.GetNextTextElement(name).ToUpperInvariant() : "?")
+                    }
+                </span>
+                <div class="pen-member-identity">
+                    <strong>@name</strong>
+                    <span>@member.Email</span>
+                </div>
+                @if (canManage)
+                {
+                    <form asp-action="ChangeRole" asp-route-id="@project.Id" method="post" class="pen-member-role">
+                        <input type="hidden" name="userId" value="@member.UserId" />
+                        <label class="pen-sr-only" for="role-@member.UserId">@name rolü</label>
+                        <select id="role-@member.UserId" name="role">
+                            <option value="Member" selected="@(member.Role == ProjectRole.Member)">Üye</option>
+                            <option value="Viewer" selected="@(member.Role == ProjectRole.Viewer)">Görüntüleyici</option>
+                            @if (project.Permissions.Role == ProjectRole.Owner)
+                            {
+                                <option value="Admin" selected="@(member.Role == ProjectRole.Admin)">Yönetici</option>
+                            }
+                        </select>
+                        <button class="pen-button pen-secondary" type="submit">Kaydet</button>
+                    </form>
+                    <form asp-action="RemoveMember" asp-route-id="@project.Id" method="post">
+                        <input type="hidden" name="userId" value="@member.UserId" />
+                        <button class="pen-button pen-secondary" type="submit" aria-label="@name adlı üyeyi çıkar">Çıkar</button>
+                    </form>
+                }
+                else
+                {
+                    <span class="pen-member-role-label">@RoleName(member.Role)</span>
+                }
+            </div>
+        }
+        </div>
+    </section>
+    @if (project.Permissions.CanManageMembers)
+    {
+        <section class="pen-detail-card" aria-labelledby="invitations-heading">
+            <div class="pen-project-section-heading"><h2 id="invitations-heading">Davetler</h2></div>
+            @if (!Model.Invitations.Any())
+            {
+                <p>Henüz davet gönderilmedi.</p>
+            }
+            else
+            {
+                <div class="pen-member-list">
+                    @foreach (var invitation in Model.Invitations)
+                    {
+                        <div class="pen-member-row" data-invitation-row>
+                            <div class="pen-member-identity">
+                                <strong>@(invitation.Invitee.DisplayName ?? invitation.Invitee.Email)</strong>
+                                <span>@invitation.Invitee.Email · @RoleName(invitation.Role)</span>
+                            </div>
+                            <span class="pen-invitation-status">@StatusName(invitation.Status)</span>
+                            @if (invitation.Status.ToString() == "Pending" && !project.IsArchived)
+                            {
+                                <form asp-action="CancelInvitation" asp-route-id="@project.Id" method="post">
+                                    <input type="hidden" name="invitationId" value="@invitation.Id" />
+                                    <button class="pen-button pen-secondary" type="submit">İptal et</button>
+                                </form>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+        </section>
+    }
+</div>

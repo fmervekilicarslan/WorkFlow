@@ -1,0 +1,13 @@
+@model WorkFlow.Mvc.Models.SubtaskList
+@{
+    ViewData["Title"] = "Alt görevler";
+    ViewData["PenPage"] = "details";
+    ViewData["SelectedProject"] = Model.Task.Project;
+}
+<a class="pen-back" asp-controller="Tasks" asp-action="Details" asp-route-id="@Model.Task.Id" asp-route-projectId="@Model.Task.ProjectId">
+    <partial name="_PenIcon" model='"back"' />@Model.Task.Code
+</a>
+<div class="pen-heading pen-project-detail-heading"><div><h1>@Model.Task.Title</h1></div></div>
+<article class="pen-detail-card pen-subtask-page">
+    <partial name="_Subtasks" model="Model" />
+</article>

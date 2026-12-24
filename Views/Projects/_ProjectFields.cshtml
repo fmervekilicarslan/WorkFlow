@@ -1,0 +1,29 @@
+@model ProjectFormViewModel
+@{
+    bool HasError(string field) => ViewData.ModelState[field]?.Errors.Count > 0;
+    var safeColor = System.Text.RegularExpressions.Regex.IsMatch(Model.Color ?? "", "^#[0-9a-fA-F]{6}$") ? Model.Color : "#7864D9";
+    var icons = new[] { ("folder", "Klasör"), ("briefcase", "Çanta"), ("code", "Kod"), ("star", "Yıldız"), ("rocket", "Roket"), ("book", "Kitap"), ("users", "Ekip"), ("chart", "Grafik"), ("globe", "Dünya"), ("heart", "Kalp"), ("lightbulb", "Fikir"), ("shield", "Kalkan") };
+    var safeIcon = icons.Any(icon => icon.Item1 == Model.Icon) ? Model.Icon : "folder";
+    var colors = new[] { ("#6D4AFF", "Menekşe"), ("#7864D9", "Mor"), ("#4F46E5", "İndigo"), ("#2563EB", "Mavi"), ("#0891B2", "Turkuaz"), ("#059669", "Yeşil"), ("#D97706", "Turuncu"), ("#E05B66", "Mercan"), ("#DB2777", "Pembe") };
+}
+<div class="pen-form-fields">
+    @if (!ViewData.ModelState.IsValid) { <div class="pen-notice pen-notice-error" role="alert" tabindex="-1" data-validation-alert><partial name="_PenIcon" model='"alert"' /><div><strong>Proje kaydedilemedi.</strong><p>İşaretli alanları kontrol et.</p><div asp-validation-summary="All"></div></div></div> }
+    <div class="pen-project-identity">
+        <div class="pen-field"><label asp-for="Name">Proje adı <span aria-hidden="true">*</span></label><input asp-for="Name" maxlength="120" required aria-describedby="project-name-error" aria-invalid="@(HasError("Name") ? "true" : "false")" /><span id="project-name-error" asp-validation-for="Name" class="pen-field-error"></span></div>
+        <div class="pen-field"><label asp-for="Code">Proje kodu <span aria-hidden="true">*</span></label><input asp-for="Code" required maxlength="32" aria-describedby="project-code-help project-code-error" aria-invalid="@(HasError("Code") ? "true" : "false")" /><small id="project-code-help">Harfle başlayan 2–32 karakterli harf ve rakam kullan.</small><span id="project-code-error" asp-validation-for="Code" class="pen-field-error"></span></div>
+    </div>
+    <div class="pen-field"><label asp-for="Description">Açıklama</label><textarea asp-for="Description" rows="2" maxlength="1000" aria-describedby="project-description-error" aria-invalid="@(HasError("Description") ? "true" : "false")"></textarea><span id="project-description-error" asp-validation-for="Description" class="pen-field-error"></span></div>
+    @if (!string.IsNullOrEmpty(Model.TaskCodePrefix)) { <p class="pen-project-prefix">Görev kodu öneki: <strong>@Model.TaskCodePrefix</strong></p> }
+    <div class="pen-project-appearance">
+        <fieldset class="pen-project-color-field"><legend>Proje rengi <span aria-hidden="true">*</span></legend>
+            <div class="pen-project-palette" aria-label="Hazır renkler">
+                @foreach (var (color, colorName) in colors) { <button type="button" class="pen-color-option" data-color-option="@color" style="--swatch:@color" aria-label="@colorName, @color rengini seç" aria-pressed="@(string.Equals(color, safeColor, StringComparison.OrdinalIgnoreCase) ? "true" : "false")"><partial name="_PenIcon" model='"check"' /></button> }
+            </div>
+            <div class="pen-field pen-custom-color"><label asp-for="Color">Özel renk</label><input asp-for="Color" type="text" maxlength="7" pattern="#[0-9A-Fa-f]{6}" placeholder="#7864D9" required data-custom-color aria-describedby="project-color-help project-color-error" aria-invalid="@(HasError("Color") ? "true" : "false")" /><small id="project-color-help">HEX biçimi, ör. #7864D9</small><span id="project-color-error" asp-validation-for="Color" class="pen-field-error"></span></div>
+        </fieldset>
+        <fieldset class="pen-project-icon-field"><legend>Proje simgesi <span aria-hidden="true">*</span></legend><div class="pen-icon-options" aria-describedby="project-icon-error">
+            @foreach (var (icon, label) in icons) { <label class="pen-icon-option" title="@label" data-tooltip="@label"><input asp-for="Icon" id="project-icon-@icon" type="radio" value="@icon" /><span><partial name="_PenIcon" model="icon" /><span class="pen-sr-only">@label</span></span></label> }
+        </div><span id="project-icon-error" asp-validation-for="Icon" class="pen-field-error"></span></fieldset>
+    </div>
+    <div class="pen-project-preview" data-project-preview style="--project-color:@safeColor"><span class="pen-project-mark" aria-hidden="true"><svg class="pen-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><use href="#pen-@safeIcon" data-preview-icon></use></svg></span><span><small>Önizleme</small><strong data-preview-name>@(string.IsNullOrWhiteSpace(Model.Name) ? "Proje adı" : Model.Name)</strong></span></div>
+</div>

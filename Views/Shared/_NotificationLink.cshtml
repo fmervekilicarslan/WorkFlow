@@ -1,0 +1,7 @@
+@model int
+@{ var active = ViewData["PenPage"] as string == "notifications"; }
+<a asp-controller="Notifications" asp-action="Index" class="pen-notification-link @(active ? "active" : "")"
+   aria-current="@(active ? "page" : null)" aria-label="Bildirimler, @Model okunmamış">
+    <partial name="_PenIcon" model='"bell"' />Bildirimler
+    <span class="pen-nav-count" data-unread-notification-count="@Model" aria-hidden="true">@Model</span>
+</a>

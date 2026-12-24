@@ -1,0 +1,82 @@
+@model WorkFlow.Mvc.Models.SubtaskList
+@{
+    var editable = Model.Task.Permissions.CanEditTask;
+    var inline = ViewContext.RouteData.Values["controller"]?.ToString() == "Tasks";
+    var projectScope = Model.ProjectId.HasValue ? "true" : "false";
+    var done = Model.Rows.Count(row => row.Completed);
+    var count = Model.Rows.Count;
+}
+<section id="subtasks" class="pen-workspace-section pen-subtasks" aria-labelledby="subtasks-heading">
+    <div class="pen-section-title">
+        <h2 id="subtasks-heading">Alt görevler</h2>
+        @if (count > 0)
+        {
+            <span>@done / @count tamamlandı</span>
+        }
+    </div>
+    @if (count > 0)
+    {
+        <progress aria-label="Alt görev ilerlemesi" value="@done" max="@count">@done / @count</progress>
+    }
+    @foreach (var row in Model.Rows)
+    {
+        <div class="pen-subtask-row @(row.Completed ? "is-complete" : "")">
+            @if (editable)
+            {
+                <form asp-controller="Subtasks" asp-action="Update" asp-route-taskId="@Model.Task.Id" method="post">
+                    <input type="hidden" name="id" value="@row.Id" />
+                    <input type="hidden" name="version" value="@row.Version" />
+                    <input type="hidden" name="title" value="@row.Title" />
+                    <input type="hidden" name="completed" value="@(!row.Completed ? "true" : "false")" />
+                    <input type="hidden" name="returnToDetails" value="@(inline ? "true" : "false")" />
+                    <input type="hidden" name="projectScope" value="@projectScope" />
+                    <button type="submit" class="pen-icon-button pen-subtask-toggle" aria-pressed="@(row.Completed ? "true" : "false")" aria-label="@row.Title tamamlandı">
+                        <partial name="_PenIcon" model='@(row.Completed ? "check-circle" : "circle")' />
+                    </button>
+                </form>
+            }
+            else
+            {
+                <span role="img" aria-label="@(row.Completed ? "Tamamlandı" : "Açık")">
+                    <partial name="_PenIcon" model='@(row.Completed ? "check-circle" : "circle")' />
+                </span>
+            }
+            <span class="pen-subtask-title">@row.Title</span>
+            @if (editable)
+            {
+                <details class="pen-subtask-edit">
+                    <summary class="pen-icon-button" aria-label="@row.Title alt görevini düzenle" title="Düzenle"><partial name="_PenIcon" model='"edit"' /></summary>
+                    <form asp-controller="Subtasks" asp-action="Update" asp-route-taskId="@Model.Task.Id" method="post" class="pen-subtask-form">
+                        <input type="hidden" name="id" value="@row.Id" />
+                        <input type="hidden" name="version" value="@row.Version" />
+                        <input type="hidden" name="completed" value="@(row.Completed ? "true" : "false")" />
+                        <input type="hidden" name="returnToDetails" value="@(inline ? "true" : "false")" />
+                        <input type="hidden" name="projectScope" value="@projectScope" />
+                        <input name="title" value="@row.Title" aria-label="Alt görev başlığı" maxlength="120" required />
+                        <button class="pen-button pen-primary" type="submit">Kaydet</button>
+                    </form>
+                </details>
+                <form asp-controller="Subtasks" asp-action="Delete" asp-route-taskId="@Model.Task.Id" method="post" onsubmit="return confirm('Bu alt görevi silmek istiyor musun?')">
+                    <input type="hidden" name="id" value="@row.Id" />
+                    <input type="hidden" name="version" value="@row.Version" />
+                    <input type="hidden" name="returnToDetails" value="@(inline ? "true" : "false")" />
+                    <input type="hidden" name="projectScope" value="@projectScope" />
+                    <button class="pen-icon-button pen-subtask-delete" type="submit" aria-label="@row.Title alt görevini sil" title="Sil"><partial name="_PenIcon" model='"trash"' /></button>
+                </form>
+            }
+        </div>
+    }
+    @if (editable)
+    {
+        <form asp-controller="Subtasks" asp-action="Create" asp-route-taskId="@Model.Task.Id" method="post" class="pen-subtask-form">
+            <input type="hidden" name="returnToDetails" value="@(inline ? "true" : "false")" />
+            <input type="hidden" name="projectScope" value="@projectScope" />
+            <input name="title" aria-label="Yeni alt görev" placeholder="Yeni alt görev" required maxlength="120" />
+            <button type="submit" class="pen-button pen-secondary"><partial name="_PenIcon" model='"plus"' />Ekle</button>
+        </form>
+    }
+    else if (count == 0)
+    {
+        <p class="pen-muted">Henüz alt görev yok.</p>
+    }
+</section>

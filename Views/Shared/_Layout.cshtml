@@ -1,0 +1,79 @@
+@inject WorkFlow.Mvc.Interfaces.IProjectService ProjectService
+@inject WorkFlow.Mvc.Services.TaskWorkspaceService Inbox
+@{
+    var penPage = ViewData["PenPage"] as string;
+    var isCreate = penPage == "create";
+    var isCalendar = penPage == "calendar";
+    var isAccount = penPage == "account";
+    var signedIn = User.Identity?.IsAuthenticated == true;
+    var unreadNotifications = signedIn && penPage is not (null or "error") ? Inbox.UnreadNotificationCount() : 0;
+    var accountEmail = User.Identity?.Name ?? "Kullanıcı";
+    var photoKey = User.FindFirst("workflow:photo")?.Value;
+    var avatarName = User.FindFirst("workflow:display-name")?.Value ?? accountEmail;
+    var avatarInitial = avatarName.Length == 0 ? "?" : System.Globalization.StringInfo.GetNextTextElement(avatarName).ToUpperInvariant();
+    var pageTitle = ViewData["Title"] as string;
+    var selectedProject = ViewData["SelectedProject"] as WorkFlow.Mvc.Models.Project;
+    IEnumerable<WorkFlow.Mvc.Models.Project> projects = signedIn && penPage != "error" ? ProjectService.GetProjects() : Array.Empty<WorkFlow.Mvc.Models.Project>();
+    var isProjects = penPage == "projects";
+    var action = ViewContext.RouteData.Values["action"]?.ToString();
+    var isMyTasks = penPage == "index" && action == "MyTasks";
+    var isAllTasks = penPage == "index" && !isMyTasks && selectedProject is null;
+}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] - WorkFlow</title>
+    <script>try { const saved = localStorage.getItem('workflow-theme'); document.documentElement.dataset.theme = saved === 'light' || saved === 'dark' ? saved : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch { /* Tema tercihi kullanılamıyorsa varsayılan görünüm kullanılır. */ }</script>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/pen.css" asp-append-version="true" />
+    <noscript><style>[data-mobile-menu], .pen-project-palette { display: none !important; }</style></noscript>
+</head>
+<body class="@(penPage is not null ? "pen-app" : "")">
+<partial name="_PenIcons" />
+@if (penPage is not null)
+{
+    <a class="pen-skip" href="#main-content">İçeriğe geç</a>
+    <div class="pen-shell">
+        <aside class="pen-sidebar">
+            <a class="pen-brand" asp-controller="Home" asp-action="Index"><span><partial name="_PenIcon" model='"workflow"' /></span>WorkFlow</a>
+            <p class="pen-menu-label">ÇALIŞMA ALANI</p>
+            <nav aria-label="Çalışma alanı">
+                @if (signedIn) { <a class="@(isMyTasks ? "active" : "")" asp-controller="Tasks" asp-action="MyTasks" asp-route-scope="assigned" aria-current="@(isMyTasks ? "page" : null)"><partial name="_PenIcon" model='"check-circle"' />Görevlerim</a> }
+                <a class="@(isAllTasks ? "active" : "")" asp-controller="Tasks" asp-action="Index" aria-current="@(isAllTasks ? "page" : null)"><partial name="_PenIcon" model='"list"' />Tüm görevler
+                    @if (ViewData["TaskCount"] is int taskCount) { <span class="pen-nav-count">@taskCount</span> }
+                </a>
+                <a class="@(isCalendar ? "active" : "")" asp-controller="Calendar" asp-action="Index" aria-current="@(isCalendar ? "page" : null)"><partial name="_PenIcon" model='"clipboard"' />Takvim</a>
+                @if (signedIn) { <a class="@(penPage == "invitations" ? "active" : "")" asp-controller="Invitations" asp-action="Index" aria-current="@(penPage == "invitations" ? "page" : null)"><partial name="_PenIcon" model='"users"' />Davetlerim</a><partial name="_NotificationLink" model="unreadNotifications" /> }
+                <a class="@(isProjects && selectedProject is null ? "active" : "")" asp-controller="Projects" asp-action="Index" aria-current="@(isProjects && selectedProject is null ? "page" : null)"><partial name="_PenIcon" model='"layers"' />Projeler</a>
+            </nav>
+            @if (signedIn) { <partial name="_ProjectNavigation" model="projects" /> }
+            <div class="pen-sidebar-note"><partial name="_PenIcon" model='"layers"' /><strong>Daha az karmaşa.</strong><p>Görevlerini düzenle,<br />önemli olana odaklan.</p></div>
+            <small>WorkFlow / v2.3</small>
+        </aside>
+        <div class="pen-content">
+            <header class="pen-mobile-header">
+                <a class="pen-brand" asp-controller="Home" asp-action="Index"><span><partial name="_PenIcon" model='"workflow"' /></span>WorkFlow</a>
+                <button class="pen-icon-button" type="button" data-mobile-menu aria-controls="mobile-navigation" aria-expanded="false" aria-label="Gezinme menüsünü aç"><partial name="_PenIcon" model='"menu"' /></button>
+                <nav id="mobile-navigation" aria-label="Mobil gezinme" hidden><a asp-controller="Projects" asp-action="Index">Projelerim</a>@if (signedIn) { <a asp-controller="Tasks" asp-action="MyTasks" asp-route-scope="assigned">Görevlerim</a><a asp-controller="Invitations" asp-action="Index">Davetlerim</a><partial name="_NotificationLink" model="unreadNotifications" /> }<a asp-controller="Tasks" asp-action="Index">Tüm görevler</a><a asp-controller="Calendar" asp-action="Index" asp-route-projectId="@selectedProject?.Id" aria-current="@(isCalendar ? "page" : null)">Takvim</a>@if (selectedProject is null || (!selectedProject.IsArchived && selectedProject.Permissions.CanCreateTask)) { <a asp-controller="Tasks" asp-action="Create" asp-route-projectId="@selectedProject?.Id">Yeni görev</a> }@if (signedIn) { <partial name="_ProjectNavigation" model="projects" /><span class="pen-mobile-account"><span class="pen-account-avatar" aria-hidden="true">@if (!string.IsNullOrEmpty(photoKey)) { <img src="@Url.Action("Photo", "Account", new { id = photoKey })" alt="" /> } else { @avatarInitial }</span><span class="pen-account-name">@accountEmail</span></span><a asp-controller="Account" asp-action="Profile">Profilim</a><a asp-controller="Account" asp-action="Settings">Hesap Ayarları</a><form asp-controller="Account" asp-action="Logout" method="post"><button type="submit" class="pen-account-link">Çıkış yap</button></form> } else { <a asp-controller="Account" asp-action="Login">Giriş yap</a><a asp-controller="Account" asp-action="Register">Hesap oluştur</a> }</nav>
+                <noscript><nav class="pen-noscript-nav" aria-label="Mobil gezinme"><a asp-controller="Projects" asp-action="Index">Projelerim</a>@if (signedIn) { <a asp-controller="Tasks" asp-action="MyTasks" asp-route-scope="assigned">Görevlerim</a><a asp-controller="Invitations" asp-action="Index">Davetlerim</a><partial name="_NotificationLink" model="unreadNotifications" /> }<a asp-controller="Tasks" asp-action="Index">Tüm görevler</a><a asp-controller="Calendar" asp-action="Index" asp-route-projectId="@selectedProject?.Id">Takvim</a>@if (selectedProject is null || (!selectedProject.IsArchived && selectedProject.Permissions.CanCreateTask)) { <a asp-controller="Tasks" asp-action="Create" asp-route-projectId="@selectedProject?.Id">Yeni görev</a> }@if (signedIn) { <partial name="_ProjectNavigation" model="projects" /><span class="pen-mobile-account"><span class="pen-account-avatar" aria-hidden="true">@if (!string.IsNullOrEmpty(photoKey)) { <img src="@Url.Action("Photo", "Account", new { id = photoKey })" alt="" /> } else { @avatarInitial }</span><span class="pen-account-name">@accountEmail</span></span><a asp-controller="Account" asp-action="Profile">Profilim</a><a asp-controller="Account" asp-action="Settings">Hesap Ayarları</a><form asp-controller="Account" asp-action="Logout" method="post"><button type="submit" class="pen-account-link">Çıkış yap</button></form> } else { <a asp-controller="Account" asp-action="Login">Giriş yap</a><a asp-controller="Account" asp-action="Register">Hesap oluştur</a> }</nav></noscript>
+                <div class="pen-theme-selector pen-mobile-theme" role="group" aria-label="Tema seçimi" data-theme-selector hidden>
+                    <button type="button" data-theme-choice="light" aria-label="Açık tema" aria-pressed="false"><partial name="_PenIcon" model='"sun"' /></button>
+                    <button type="button" data-theme-choice="dark" aria-label="Koyu tema" aria-pressed="false"><partial name="_PenIcon" model='"moon"' /></button>
+                </div>
+            </header>
+            <header class="pen-topbar"><div><partial name="_PenIcon" model='"house"' /><span>/</span>@if (penPage == "index") { <span aria-current="page">Görevler</span> } else if (isCalendar) { <span aria-current="page">Takvim</span> } else if (isAccount) { <span aria-current="page">@pageTitle</span> } else if (isProjects) { @if (pageTitle == "Projelerim") { <span aria-current="page">Projelerim</span> } else { <a asp-controller="Projects" asp-action="Index">Projelerim</a><span>/</span><span aria-current="page">@pageTitle</span> } } else { <a asp-controller="Tasks" asp-action="Index">Görevler</a><span>/</span><span aria-current="page">@pageTitle</span> }</div><div class="pen-topbar-actions"><div class="pen-account-actions">@if (signedIn) { <details class="pen-account-menu"><summary class="pen-account-trigger" aria-label="Kullanıcı menüsü: @accountEmail"><span class="pen-account-avatar" aria-hidden="true">@if (!string.IsNullOrEmpty(photoKey)) { <img src="@Url.Action("Photo", "Account", new { id = photoKey })" alt="" /> } else { @avatarInitial }</span><span class="pen-account-name">@accountEmail</span></summary><div class="pen-account-dropdown"><span class="pen-account-menu-email">@accountEmail</span><a asp-controller="Account" asp-action="Profile">Profilim</a><a asp-controller="Account" asp-action="Settings">Hesap Ayarları</a><form asp-controller="Account" asp-action="Logout" method="post"><button type="submit" class="pen-account-link">Çıkış yap</button></form></div></details> } else { <a asp-controller="Account" asp-action="Login">Giriş yap</a><a asp-controller="Account" asp-action="Register">Hesap oluştur</a> }</div><div class="pen-theme-selector" role="group" aria-label="Tema seçimi" data-theme-selector hidden><button type="button" data-theme-choice="light" aria-label="Açık tema" aria-pressed="false"><partial name="_PenIcon" model='"sun"' /></button><button type="button" data-theme-choice="dark" aria-label="Koyu tema" aria-pressed="false"><partial name="_PenIcon" model='"moon"' /></button></div></div></header>
+            <main id="main-content" class="pen-main">@RenderBody()</main>
+        </div>
+    </div>
+}
+else
+{
+    <header class="site-header"><div class="shell header-inner"><a class="brand" asp-controller="Tasks" asp-action="Index">WorkFlow</a><span class="header-caption">Staj görev yönetimi</span></div></header>
+    <main class="shell">@RenderBody()</main>
+}
+<script src="~/js/pen-ui.js" asp-append-version="true" defer></script>
+<script src="~/js/task-workspace.js" asp-append-version="true" defer></script>
+</body>
+</html>

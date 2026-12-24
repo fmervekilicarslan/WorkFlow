@@ -1,0 +1,182 @@
+@model TaskDetailsViewModel
+@using WorkFlow.Mvc.Services
+@{
+    ViewData["Title"] = "Görev detayı";
+    ViewData["PenPage"] = "details";
+    var task = Model.Task;
+    var workspace = Model.Workspace;
+    var editable = task.Permissions.CanEditTask;
+    var inlineAssignee = new TaskEditViewModel { Project = task.Project, AssigneeId = task.AssigneeId, Assignees = Model.Members, CurrentUserId = Model.CurrentUserId };
+    var inlineAssigneeData = new Microsoft.AspNetCore.Mvc.ViewFeatures.ViewDataDictionary(ViewData) { ["InlineAssignee"] = true };
+    ViewData["SelectedProject"] = Model.ProjectId == task.ProjectId ? task.Project : null;
+    string StatusName(Status value) => value switch { Status.Todo => "Yapılacak", Status.InProgress => "Devam ediyor", _ => "Tamamlandı" };
+    string PriorityName(Priority value) => value switch { Priority.Low => "Düşük", Priority.Normal => "Normal", Priority.High => "Yüksek", _ => "Kritik" };
+    string? ActivityValue(string field, string? value) => (field, value) switch
+    {
+        ("Öncelik", "Low") => "Düşük",
+        ("Öncelik", "Medium") => "Normal",
+        ("Öncelik", "Normal") => "Normal",
+        ("Öncelik", "High") => "Yüksek",
+        ("Öncelik", "Critical") => "Kritik",
+        ("Tür", "Task") => "Görev",
+        ("Tür", "Bug") => "Hata",
+        ("Tür", "Feature") => "Özellik",
+        ("Tür", "Improvement") => "İyileştirme",
+        _ => value
+    };
+}
+<div class="pen-heading pen-detail-heading">
+    <div><a class="pen-back" asp-action="Index" asp-route-projectId="@Model.ProjectId"><partial name="_PenIcon" model='"back"' />Görevlere dön</a><p class="pen-detail-code">@task.Code</p></div>
+    <div class="pen-workspace-actions">
+        <a class="pen-button pen-secondary" href="#subtasks">Alt görevler</a>
+        <button type="button" class="pen-button pen-secondary" data-copy-task-link>Bağlantıyı kopyala</button>
+        @if (editable || task.Permissions.CanDeleteTask)
+        {
+        <details class="pen-workspace-menu">
+            <summary class="pen-button pen-secondary" aria-label="Görev işlemleri">•••</summary>
+            <div>
+                @if (editable) { <a asp-action="Edit" asp-route-id="@task.Id" asp-route-projectId="@Model.ProjectId">Görevi düzenle</a> }
+                @if (task.Permissions.CanDeleteTask) { <form asp-action="Delete" asp-route-projectId="@Model.ProjectId" method="post" onsubmit="return confirm('Bu görevi silmek istiyor musun?')"><input type="hidden" name="gorevId" value="@task.Id" /><button type="submit">Görevi sil</button></form> }
+            </div>
+        </details>
+        }
+    </div>
+</div>
+<partial name="_PenFeedback" />
+<p class="pen-workspace-message" data-workspace-error role="status" aria-live="polite"></p>
+<article class="pen-detail-card pen-workspace" data-task-workspace data-task-version="@task.Version">
+    <div class="pen-workspace-main">
+        <section aria-label="Görev başlığı">
+            @if (editable)
+            {
+                <h1 class="pen-sr-only" data-workspace-heading>@task.Title</h1>
+                <form asp-controller="TaskWorkspace" asp-action="EditField" method="post" data-workspace-field>
+                    <input type="hidden" name="id" value="@task.Id" /><input type="hidden" name="version" value="@task.Version" data-workspace-version /><input type="hidden" name="field" value="title" />
+                    <label class="pen-sr-only" for="workspace-title">Görev başlığı</label>
+                    <input id="workspace-title" name="value" class="pen-workspace-title pen-detail-title" value="@task.Title" maxlength="120" required />
+                    <button type="submit" class="pen-inline-save">Kaydet</button>
+                </form>
+            }
+            else { <h1 class="pen-detail-title">@task.Title</h1> }
+        </section>
+        <section class="pen-workspace-section pen-detail-description" aria-labelledby="description-heading">
+            <h2 id="description-heading">Açıklama</h2>
+            @if (editable)
+            {
+                <form asp-controller="TaskWorkspace" asp-action="EditField" method="post" data-workspace-field>
+                    <input type="hidden" name="id" value="@task.Id" /><input type="hidden" name="version" value="@task.Version" data-workspace-version /><input type="hidden" name="field" value="description" />
+                    <label class="pen-sr-only" for="workspace-description">Açıklama</label>
+                    <textarea id="workspace-description" name="value" rows="4" maxlength="1000" placeholder="Açıklama ekle">@task.Description</textarea>
+                    <button type="submit" class="pen-inline-save">Kaydet</button>
+                </form>
+            }
+            else { <p>@(string.IsNullOrWhiteSpace(task.Description) ? "Bu görev için açıklama eklenmemiş." : task.Description)</p> }
+        </section>
+        <partial name="_Subtasks" model="new WorkFlow.Mvc.Models.SubtaskList(task, workspace.Subtasks, Model.ProjectId)" />
+        <section class="pen-workspace-section" aria-labelledby="attachments-heading">
+            <div class="pen-section-title"><h2 id="attachments-heading">Dosya ekleri</h2><span>@workspace.Attachments.Count</span></div>
+            @if (workspace.Attachments.Count == 0) { <p class="pen-muted">Henüz dosya eklenmedi.</p> }
+            <ul class="pen-attachment-list">
+                @foreach (var attachment in workspace.Attachments)
+                {
+                    <li>
+                        @if (attachment.CanPreview) { <a asp-controller="TaskWorkspace" asp-action="Download" asp-route-id="@attachment.Id" asp-route-preview="true" target="_blank" rel="noopener"><img class="pen-attachment-preview" src="@Url.Action("Download", "TaskWorkspace", new { id = attachment.Id, preview = true })" alt="@attachment.Name önizlemesi" /></a> }
+                        <div><a asp-controller="TaskWorkspace" asp-action="Download" asp-route-id="@attachment.Id">@attachment.Name</a><small>@((attachment.Length / 1024d).ToString("0.0")) KB</small></div>
+                        @if (attachment.CanRemove) { <form asp-controller="TaskWorkspace" asp-action="RemoveAttachment" method="post"><input type="hidden" name="id" value="@task.Id" /><input type="hidden" name="attachmentId" value="@attachment.Id" /><button type="submit" class="pen-icon-button" aria-label="@attachment.Name dosyasını kaldır"><partial name="_PenIcon" model='"trash"' /></button></form> }
+                    </li>
+                }
+            </ul>
+            @if (editable)
+            {
+                <form asp-controller="TaskWorkspace" asp-action="Upload" method="post" enctype="multipart/form-data" class="pen-attachment-upload" data-attachment-drop>
+                    <input type="hidden" name="id" value="@task.Id" />
+                    <label for="task-file">Dosya seç veya buraya bırak</label><input id="task-file" type="file" name="file" accept=".png,.jpg,.jpeg,.txt,image/png,image/jpeg,text/plain" required />
+                    <small>PNG, JPEG veya metin · En fazla 5 MB</small><button class="pen-button pen-secondary" type="submit">Dosya yükle</button>
+                </form>
+            }
+        </section>
+        <section class="pen-workspace-section" aria-labelledby="activity-heading">
+            <h2 id="activity-heading">Aktivite</h2>
+            <div class="pen-activity-filter" role="group" aria-label="Aktivite filtresi" data-activity-filter>
+                <button type="button" aria-pressed="true" data-filter="all">Tümü</button><button type="button" aria-pressed="false" data-filter="comments">Yorumlar</button><button type="button" aria-pressed="false" data-filter="changes">Değişiklik geçmişi</button>
+            </div>
+            @if (workspace.Comments.Count == 0 && workspace.Activity.Count == 0) { <p class="pen-muted">Henüz aktivite yok.</p> }
+            <div class="pen-activity-list">
+                @foreach (var comment in workspace.Comments)
+                {
+                    <div class="pen-activity-item" data-activity-kind="comments">
+                        <div class="pen-activity-meta"><strong>@comment.AuthorName</strong><time datetime="@comment.CreatedAtUtc.ToString("O")">@TimeZoneInfo.ConvertTimeFromUtc(comment.CreatedAtUtc, TaskDates.Istanbul).ToString("dd.MM.yyyy HH:mm")</time>@if (comment.EditedAtUtc.HasValue) { <span>· düzenlendi</span> }</div>
+                        <p class="pen-comment-body">@comment.Body</p>
+                        @if (comment.CanManage)
+                        {
+                            <details><summary>Yorumu düzenle</summary>
+                                <form asp-controller="TaskWorkspace" asp-action="EditComment" method="post">
+                                    <input type="hidden" name="id" value="@task.Id" /><input type="hidden" name="commentId" value="@comment.Id" /><input type="hidden" name="version" value="@comment.Version" />
+                                    <label class="pen-sr-only" for="comment-@comment.Id">Yorum</label><textarea id="comment-@comment.Id" name="body" maxlength="4000" required>@comment.Body</textarea>
+                                    @foreach (var mentionId in comment.MentionIds) { <input type="hidden" name="mentionIds" value="@mentionId" /> }
+                                    <button class="pen-button pen-secondary" type="submit">Kaydet</button>
+                                </form>
+                            </details>
+                            <form asp-controller="TaskWorkspace" asp-action="DeleteComment" method="post"><input type="hidden" name="id" value="@task.Id" /><input type="hidden" name="commentId" value="@comment.Id" /><input type="hidden" name="version" value="@comment.Version" /><button class="pen-text-button" type="submit">Yorumu sil</button></form>
+                        }
+                    </div>
+                }
+                @foreach (var activity in workspace.Activity)
+                {
+                    <div class="pen-activity-item" data-activity-kind="changes">
+                        <div class="pen-activity-meta"><strong>@activity.ActorName</strong><time datetime="@activity.CreatedAtUtc.ToString("O")">@TimeZoneInfo.ConvertTimeFromUtc(activity.CreatedAtUtc, TaskDates.Istanbul).ToString("dd.MM.yyyy HH:mm")</time></div>
+                        <p>@activity.Action @activity.Field @if (!string.IsNullOrEmpty(activity.PreviousValue) || !string.IsNullOrEmpty(activity.NewValue)) { <span>· @(ActivityValue(activity.Field, activity.PreviousValue) ?? "—") → @(ActivityValue(activity.Field, activity.NewValue) ?? "—")</span> }</p>
+                    </div>
+                }
+            </div>
+            @if (editable)
+            {
+                <form asp-controller="TaskWorkspace" asp-action="AddComment" method="post" class="pen-comment-form" data-comment-form>
+                    <input type="hidden" name="id" value="@task.Id" /><label for="new-comment">Yorum ekle</label><textarea id="new-comment" name="body" rows="3" maxlength="4000" required placeholder="Yorum yaz..."></textarea>
+                    <div class="pen-mention-picker" data-mention-picker>
+                        <label for="mention-search">Üyeden bahset</label><input id="mention-search" type="search" placeholder="Üye ara" autocomplete="off" data-mention-search />
+                        <div data-mention-options>@foreach (var member in Model.Members) { <label><input type="checkbox" name="mentionIds" value="@member.UserId" data-mention-name="@member.Name" /> @member.Name</label> }</div>
+                    </div>
+                    <button class="pen-button pen-primary" type="submit">Yorum gönder</button>
+                </form>
+            }
+        </section>
+    </div>
+    <aside class="pen-workspace-side" aria-label="Görev özellikleri">
+        <h2>Özellikler</h2>
+        <dl>
+            <div><dt>Tür</dt><dd><partial name="_TaskKind" model="task.Kind" /></dd></div>
+            <div><dt>Durum</dt><dd>
+                @if (editable) { <form asp-controller="TaskWorkspace" asp-action="EditField" method="post" data-workspace-field><input type="hidden" name="id" value="@task.Id" /><input type="hidden" name="version" value="@task.Version" data-workspace-version /><input type="hidden" name="field" value="status" /><label class="pen-sr-only" for="workspace-status">Durum</label><select id="workspace-status" name="value">@foreach (var status in Enum.GetValues<Status>()) { <option value="@((int)status)" selected="@(task.Status == status)">@StatusName(status)</option> }</select><button type="submit" class="pen-inline-save">Kaydet</button></form> } else { @StatusName(task.Status) }
+            </dd></div>
+            <div><dt>Öncelik</dt><dd>
+                @if (editable) { <form asp-controller="TaskWorkspace" asp-action="EditField" method="post" data-workspace-field><input type="hidden" name="id" value="@task.Id" /><input type="hidden" name="version" value="@task.Version" data-workspace-version /><input type="hidden" name="field" value="priority" /><label class="pen-sr-only" for="workspace-priority">Öncelik</label><select id="workspace-priority" name="value">@foreach (var priority in Enum.GetValues<Priority>()) { <option value="@((int)priority)" selected="@(task.Priority == priority)">@PriorityName(priority)</option> }</select><button type="submit" class="pen-inline-save">Kaydet</button></form> } else { @PriorityName(task.Priority) }
+            </dd></div>
+            <div><dt>Sorumlu</dt><dd>
+                @if (task.Permissions.CanAssignTask)
+                {
+                    <form asp-controller="TaskWorkspace" asp-action="EditField" method="post" data-workspace-field>
+                        <input type="hidden" name="id" value="@task.Id" />
+                        <input type="hidden" name="version" value="@task.Version" data-workspace-version />
+                        <input type="hidden" name="field" value="assignee" />
+                        <partial name="_AssigneePicker" model="inlineAssignee" view-data="inlineAssigneeData" />
+                        <button type="submit" class="pen-inline-save">Kaydet</button>
+                    </form>
+                }
+                else { <partial name="_TaskAssignee" model="task" /> }
+            </dd></div>
+            <div><dt>Proje</dt><dd><a asp-controller="Projects" asp-action="Details" asp-route-id="@task.ProjectId">@task.Project?.Name</a></dd></div>
+            <div><dt>Oluşturan</dt><dd>@(task.Creator?.DisplayName ?? task.Creator?.UserName ?? "Bilinmiyor")</dd></div>
+            <div><dt>Oluşturulma</dt><dd>@TimeZoneInfo.ConvertTimeFromUtc(task.CreatedDate, TaskDates.Istanbul).ToString("dd.MM.yyyy HH:mm")</dd></div>
+            <div><dt>Son teslim tarihi</dt><dd>
+                @if (editable) { <form asp-controller="TaskWorkspace" asp-action="EditField" method="post" data-workspace-field><input type="hidden" name="id" value="@task.Id" /><input type="hidden" name="version" value="@task.Version" data-workspace-version /><input type="hidden" name="field" value="dueDate" /><label class="pen-sr-only" for="workspace-due">Son teslim tarihi</label><input id="workspace-due" name="value" type="text" placeholder="GG.AA.YYYY" value="@(task.DueDate.HasValue ? TaskDates.LocalDate(task.DueDate.Value).ToString("dd.MM.yyyy") : "")" /><button type="submit" class="pen-inline-save">Kaydet</button></form> } else { @(task.DueDate.HasValue ? TaskDates.LocalDate(task.DueDate.Value).ToString("dd.MM.yyyy") : "Belirlenmedi") }
+            </dd></div>
+        </dl>
+        <section class="pen-workspace-followers" aria-labelledby="followers-heading">
+            <div class="pen-section-title"><h2 id="followers-heading">Takipçiler</h2><span>@workspace.Followers.Count</span></div>
+            @if (workspace.Followers.Count == 0) { <p class="pen-muted">Henüz takipçi yok.</p> }
+            <ul>@foreach (var follower in workspace.Followers) { <li><span class="pen-assignee-avatar" aria-hidden="true">@if (follower.PhotoKey.HasValue) { <img src="@Url.Action("Avatar", "Collaboration", new { projectId = task.ProjectId, userId = follower.UserId })" alt="" /> } else { @System.Globalization.StringInfo.GetNextTextElement(follower.Name).ToUpperInvariant() }</span>@follower.Name</li> }</ul>
+            @if (editable) { <form asp-controller="TaskWorkspace" asp-action="SetFollowing" method="post" data-follow-toggle><input type="hidden" name="id" value="@task.Id" /><input type="hidden" name="follow" value="@(!workspace.IsFollowing ? "true" : "false")" /><button type="submit" class="pen-button pen-secondary">@(workspace.IsFollowing ? "Takibi bırak" : "Takip et")</button></form> }
+        </section>
+    </aside>
+</article>

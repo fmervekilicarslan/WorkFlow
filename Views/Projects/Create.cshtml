@@ -1,0 +1,5 @@
+@model ProjectFormViewModel
+@{ ViewData["Title"] = "Yeni proje"; ViewData["PenPage"] = "projects"; }
+<a class="pen-back" asp-action="Index"><partial name="_PenIcon" model='"back"' />Projelerime dön</a>
+<div class="pen-heading"><div><h1>Yeni proje oluştur.</h1></div></div>
+<section class="pen-form-card pen-edit-card pen-project-form-card" aria-labelledby="project-form-heading"><header><span class="pen-form-icon"><partial name="_PenIcon" model='"layers"' /></span><div><h2 id="project-form-heading">Proje bilgileri</h2><p>* işaretli alanların doldurulması zorunludur.</p></div></header><form asp-action="Create" method="post" novalidate data-project-form><partial name="_ProjectFields" model="Model" /><div class="pen-form-actions"><a class="pen-button pen-secondary" asp-action="Index">İptal</a><button class="pen-button pen-primary" type="submit">Projeyi oluştur</button></div></form></section>

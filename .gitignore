@@ -1,0 +1,22 @@
+bin/
+obj/
+.idea/
+.vs/
+*.user
+# Yerel proje yönergeleri ve hafıza dosyaları
+AGENTS.md
+PROJECT_MEMORY.md
+.local-checkpoints/
+.local-backups/
+.codex/
+Docs/
+*.env
+.env.*
+*.pfx
+*.pem
+*.key
+*.dump
+*.clixml
+*.log
+*.eml
+appsettings.*.local.json

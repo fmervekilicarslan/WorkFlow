@@ -1,0 +1,12 @@
+@model TaskEditViewModel
+@{ ViewData["Title"] = "Görevi düzenle"; ViewData["PenPage"] = "edit"; ViewData["SelectedProject"] = Model.ProjectId == Model.Project?.Id ? Model.Project : null; }
+<a class="pen-back" asp-action="Details" asp-route-id="@Model.Id" asp-route-projectId="@Model.ProjectId"><partial name="_PenIcon" model='"back"' />Görev detayına dön</a>
+<div class="pen-heading"><div><p class="pen-eyebrow">@Model.Code</p><h1>Görevi düzenle.</h1><p>Görev bilgilerini güncelle ve değişiklikleri kaydet.</p></div></div>
+<section class="pen-form-card pen-edit-card" aria-labelledby="form-heading">
+    <header><span class="pen-form-icon"><partial name="_PenIcon" model='"clipboard"' /></span><div><h2 id="form-heading">Görev bilgileri</h2><p>* işaretli alanların doldurulması zorunludur.</p></div></header>
+    <form asp-action="Edit" asp-route-id="@Model.Id" asp-route-projectId="@Model.ProjectId" method="post" novalidate>
+        <input asp-for="Version" type="hidden" />
+        <partial name="_PenCreateFields" model="Model" />
+        <div class="pen-form-actions"><a class="pen-button pen-secondary" asp-action="Details" asp-route-id="@Model.Id" asp-route-projectId="@Model.ProjectId">Vazgeç</a><button class="pen-button pen-primary" type="submit"><partial name="_PenIcon" model='"check"' />Değişiklikleri kaydet</button></div>
+    </form>
+</section>

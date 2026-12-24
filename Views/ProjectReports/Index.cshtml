@@ -1,0 +1,71 @@
+@model ProjectReportViewModel
+@{
+    var project = Model.Project;
+    var total = Model.Counts.Sum(item => item.Count);
+    int Count(Status status) => Model.Counts.Where(item => item.Status == status).Sum(item => item.Count);
+    var completed = Count(Status.Completed);
+    var active = Count(Status.InProgress);
+    var todo = Count(Status.Todo);
+    var percent = total == 0 ? 0 : (int)Math.Round(100d * completed / total);
+    var activeEnd = total == 0 ? 0 : (int)Math.Round(100d * (completed + active) / total);
+    ViewData["Title"] = "Proje raporu";
+    ViewData["PenPage"] = "projects";
+    ViewData["SelectedProject"] = project;
+    ViewData["ProjectTab"] = "reports";
+}
+<a class="pen-back" asp-controller="Projects" asp-action="Details" asp-route-id="@project.Id"><partial name="_PenIcon" model='"back"' />Projeye dön</a>
+<div class="pen-heading pen-project-detail-heading">
+    <div><p class="pen-eyebrow">@project.Code @(project.IsArchived ? "· ARŞİVLENDİ" : "")</p><h1>@project.Name</h1></div>
+</div>
+<partial name="_ProjectTabs" model="project" />
+<div class="pen-report">
+    <dl class="pen-report-stats">
+        @foreach (var stat in new[] { ("Toplam görev", total, "layers"), ("Devam ediyor", active, "progress"), ("Tamamlandı", completed, "check-circle") })
+        {
+            <div class="pen-detail-card">
+                <dt><partial name="_PenIcon" model="stat.Item3" />@stat.Item1</dt>
+                <dd>@stat.Item2</dd>
+            </div>
+        }
+    </dl>
+    @if (total == 0)
+    {
+        <p class="pen-muted">Bu projede henüz görev bulunmuyor.</p>
+    }
+    else
+    {
+        <section class="pen-detail-card">
+            <h2>Durum dağılımı</h2>
+            <div class="pen-report-ring" style="--done:@(percent)%;--active-end:@(activeEnd)%">
+                <strong>%@percent</strong><span>Tamamlandı</span>
+            </div>
+            <dl class="pen-report-legend">
+                <div class="report-todo"><dt>Yapılacak</dt><dd>@todo</dd></div>
+                <div class="report-active"><dt>Devam ediyor</dt><dd>@active</dd></div>
+                <div class="report-complete"><dt>Tamamlandı</dt><dd>@completed</dd></div>
+            </dl>
+        </section>
+        <section class="pen-detail-card">
+            <h2>Görev türleri</h2>
+            @foreach (var kind in Enum.GetValues<TaskKind>())
+            {
+                var count = Model.Counts.Where(item => item.Kind == kind).Sum(item => item.Count);
+                <div class="pen-report-bar kind-@kind">
+                    <partial name="_TaskKind" model="kind" /><strong>@count</strong>
+                    <progress value="@count" max="@total" aria-label="@kind">@count / @total</progress>
+                </div>
+            }
+        </section>
+        <section class="pen-detail-card">
+            <h2>Öncelik dağılımı</h2>
+            @foreach (var priority in new[] { (Priority.Critical, "Kritik"), (Priority.High, "Yüksek"), (Priority.Normal, "Normal"), (Priority.Low, "Düşük") })
+            {
+                var count = Model.Counts.Where(item => item.Priority == priority.Item1).Sum(item => item.Count);
+                <div class="pen-report-bar report-@priority.Item1">
+                    <span>@priority.Item2</span><strong>@count</strong>
+                    <progress value="@count" max="@total" aria-label="@priority.Item2">@count / @total</progress>
+                </div>
+            }
+        </section>
+    }
+</div>

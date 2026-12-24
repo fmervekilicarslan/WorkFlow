@@ -1,0 +1,14 @@
+@model TaskKind
+@{
+    var (icon, label) = Model switch
+    {
+        TaskKind.Bug => ("alert", "Hata"),
+        TaskKind.Feature => ("layers", "Özellik"),
+        TaskKind.Improvement => ("lightbulb", "İyileştirme"),
+        _ => ("clipboard", "Görev")
+    };
+}
+<span class="pen-kind kind-@Model" title="@label">
+    <partial name="_PenIcon" model="icon" />
+    <span>@label</span>
+</span>

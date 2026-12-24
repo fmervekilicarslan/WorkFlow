@@ -1,0 +1,25 @@
+@model WorkFlow.Mvc.Models.TaskItem
+@{
+    var person = Model.Assignee;
+    var name = !string.IsNullOrWhiteSpace(person?.DisplayName)
+        ? person.DisplayName
+        : !string.IsNullOrWhiteSpace(person?.UserName) ? person.UserName : "Atanmamış";
+    var initial = System.Globalization.StringInfo.GetNextTextElement(name).ToUpperInvariant();
+}
+<span class="pen-assignee" data-task-assignee>
+    <span class="pen-assignee-avatar" aria-hidden="true">
+        @if (person?.PhotoKey.HasValue == true)
+        {
+            <img src="@Url.Action("Avatar", "Collaboration", new { projectId = Model.ProjectId, userId = person.Id })" alt="" />
+        }
+        else if (person is not null)
+        {
+            @initial
+        }
+        else
+        {
+            <partial name="_PenIcon" model='"users"' />
+        }
+    </span>
+    <span>@name</span>
+</span>

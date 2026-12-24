@@ -1,0 +1,28 @@
+@model TaskCreateViewModel
+@{
+    ViewData["Title"] = "Yeni görev";
+    ViewData["PenPage"] = "create";
+    ViewData["SelectedProject"] = Model.Projects.FirstOrDefault(project => project.Id == Model.ReturnProjectId);
+}
+<a class="pen-back" asp-action="Index" asp-route-view="@Model.ReturnView" asp-route-projectId="@Model.ReturnProjectId"><partial name="_PenIcon" model='"back"' />@(Model.ReturnView == "board" ? "Panoya dön" : "Görevlere dön")</a>
+<div class="pen-heading pen-create-heading"><div><h1>Yeni bir görev oluştur.</h1><p>Yapılacakları netleştir. Detayları ekle ve ilk adımı at.</p></div></div>
+<partial name="_PenFeedback" />
+<div class="pen-create-grid">
+    <section class="pen-form-card" aria-labelledby="form-heading">
+        <header><span class="pen-form-icon"><partial name="_PenIcon" model='"clipboard"' /></span><div><h2 id="form-heading">Görev bilgileri</h2><p>* işaretli alanların doldurulması zorunludur.</p></div></header>
+        <form asp-action="Create" method="post" novalidate>
+            <input asp-for="ReturnView" type="hidden" />
+            <input asp-for="ReturnProjectId" type="hidden" />
+            <partial name="_ProjectPicker" model="Model" />
+            <noscript><button class="pen-button pen-secondary" type="submit" formmethod="get" formaction="@Url.Action("Create", "Tasks")" formnovalidate>Proje üyelerini yükle</button></noscript>
+            <partial name="_PenCreateFields" model="Model" />
+            <div class="pen-form-actions"><a class="pen-button pen-secondary" asp-action="Index" asp-route-view="@Model.ReturnView" asp-route-projectId="@Model.ReturnProjectId">İptal</a><button class="pen-button pen-primary" type="submit"><partial name="_PenIcon" model='"check"' />Görevi Kaydet</button></div>
+        </form>
+    </section>
+    <aside class="pen-form-guide" aria-label="Görev oluşturma rehberi">
+        <partial name="_PenIcon" model='"bulb"' />
+        <h2>İyi bir görev,<br />net bir başlangıç.</h2>
+        <p>Ne yapılacağını açıkça tanımla. Gerekli detayları açıklamaya ekle ve uygun önceliği seç.</p>
+        <div class="pen-priority-guide"><h3>ÖNCELİK SEVİYELERİ</h3><p><span class="priority-low">Düşük</span> · Esnek zamanlı işler</p><p><span class="priority-normal">Normal</span> · Planlı işler</p><p><span class="priority-high">Yüksek</span> · Öncelikli işler</p><p><span class="priority-critical">Kritik</span> · Acil müdahale</p></div>
+    </aside>
+</div>

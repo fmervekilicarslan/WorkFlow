@@ -1,0 +1,27 @@
+@model TaskFormViewModel
+@{
+    var currentProjectId = Model is TaskCreateViewModel create ? create.ProjectId : (Model as TaskEditViewModel)?.Project?.Id;
+    var inline = ViewData["InlineAssignee"] is true;
+    var selectId = inline ? "workspace-assignee" : "AssigneeId";
+    var selectName = inline ? "value" : "AssigneeId";
+}
+<div class="pen-field pen-assignee-picker" data-assignee-picker data-current-user="@Model.CurrentUserId" data-members-url="@Url.Action("Members", "Collaboration")">
+    <label for="@selectId" class="@(inline ? "pen-sr-only" : null)">Sorumlu</label>
+    <label for="assignee-search" class="pen-sr-only">Sorumlu ara</label>
+    <input id="assignee-search" type="search" placeholder="İsim ara" autocomplete="off" data-assignee-search hidden />
+    <select asp-for="AssigneeId" id="@selectId" name="@selectName" data-assignee-select aria-describedby="assignee-help assignee-error">
+        <option value="">Atanmamış</option>
+        @foreach (var user in Model.Assignees)
+        {
+            <option value="@user.UserId" data-search="@user.Name" data-avatar-url="@(user.PhotoKey.HasValue && currentProjectId.HasValue ? Url.Action("Avatar", "Collaboration", new { projectId = currentProjectId, userId = user.UserId }) : "")">@user.Name</option>
+        }
+    </select>
+    <span class="pen-assignee-selection" data-assignee-selection aria-hidden="true"><span class="pen-assignee-avatar"><partial name="_PenIcon" model='"users"' /></span><span>Atanmamış</span></span>
+    <div class="pen-assignee-actions">
+        <button type="button" class="pen-button pen-secondary" data-assign-self hidden>Kendime ata</button>
+        <button type="button" class="pen-button pen-secondary" data-clear-assignee hidden>Atamayı kaldır</button>
+    </div>
+    <small id="assignee-help">Yalnızca bu projenin üyeleri atanabilir.</small>
+    <span id="assignee-error" asp-validation-for="AssigneeId" class="pen-field-error"></span>
+    <span class="pen-field-error" data-assignee-load-error role="status" hidden>Proje üyeleri yüklenemedi. Tekrar denemek için projeyi yeniden seçin.</span>
+</div>

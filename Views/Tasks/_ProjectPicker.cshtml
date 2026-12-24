@@ -1,0 +1,19 @@
+@model TaskCreateViewModel
+@{
+    var availableProjects = Model.Projects.Where(project => !project.IsArchived && project.Permissions.CanCreateTask).ToList();
+    var ownDefault = availableProjects.FirstOrDefault(project => project.IsDefault && project.OwnerId == Model.CurrentUserId);
+}
+<div class="pen-field pen-project-select-field" data-project-picker>
+    <label asp-for="ProjectId">Proje</label>
+    <label class="pen-sr-only" for="project-search">Proje ara</label>
+    <input id="project-search" type="search" placeholder="Proje ara" autocomplete="off" data-project-search hidden />
+    <select asp-for="ProjectId" aria-describedby="project-error" aria-invalid="@(ViewData.ModelState[nameof(Model.ProjectId)]?.Errors.Count > 0 ? "true" : "false")" data-project-select>
+        @if (ownDefault is null) { <option value="">Varsayılan proje</option> }
+        @foreach (var project in availableProjects)
+        {
+            <option value="@project.Id" data-color="@project.Color" data-icon="@project.Icon" data-search="@project.Name @project.Code">@project.Name (@project.Code)@(project.IsDefault && project.OwnerId == Model.CurrentUserId ? " · Varsayılan" : "")</option>
+        }
+    </select>
+    <span class="pen-project-selected" data-project-selected aria-hidden="true"><span class="pen-project-selected-icon"><svg class="pen-icon"><use href="#pen-folder"></use></svg></span><span></span></span>
+    <span id="project-error" asp-validation-for="ProjectId" class="pen-field-error"></span>
+</div>

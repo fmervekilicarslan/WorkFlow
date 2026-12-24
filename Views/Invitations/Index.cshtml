@@ -1,0 +1,66 @@
+@model IReadOnlyList<WorkFlow.Mvc.Models.ProjectInvitation>
+@using WorkFlow.Mvc.Models
+@{
+    ViewData["Title"] = "Davetlerim";
+    ViewData["PenPage"] = "invitations";
+    string RoleName(ProjectRole role) => role switch
+    {
+        ProjectRole.Admin => "Yönetici",
+        ProjectRole.Member => "Üye",
+        ProjectRole.Viewer => "Görüntüleyici",
+        _ => "Sahip"
+    };
+    string StatusName(object status) => status.ToString() switch
+    {
+        "Pending" => "Bekliyor",
+        "Accepted" => "Kabul edildi",
+        "Rejected" => "Reddedildi",
+        "Cancelled" => "İptal edildi",
+        _ => status.ToString() ?? ""
+    };
+}
+<div class="pen-heading">
+    <div>
+        <h1>Davetlerim</h1>
+        <p>Projelerden gelen davetleri buradan yönetebilirsin.</p>
+    </div>
+</div>
+<partial name="_PenFeedback" />
+<section class="pen-detail-card" data-invitation-inbox aria-label="Proje davetleri">
+    @if (!Model.Any())
+    {
+        <div class="pen-empty">
+            <h2>Henüz davetin yok.</h2>
+            <p>Gelen proje davetlerin burada görünecek.</p>
+        </div>
+    }
+    else
+    {
+        <div class="pen-member-list">
+            @foreach (var invitation in Model)
+            {
+                <div class="pen-member-row" data-invitation-row>
+                    <span class="pen-member-avatar" aria-hidden="true"><partial name="_PenIcon" model='"folder"' /></span>
+                    <div class="pen-member-identity">
+                        <strong>@(invitation.CanViewProject ? invitation.Project.Name : "Özel proje")</strong>
+                        <span>@if (invitation.CanViewProject) { <text>@invitation.Project.Code · </text> }@RoleName(invitation.Role)</span>
+                    </div>
+                    <span class="pen-invitation-status">@StatusName(invitation.Status)</span>
+                    @if (invitation.CanRespond)
+                    {
+                        <form asp-action="Accept" asp-route-id="@invitation.Id" method="post">
+                            <button class="pen-button pen-primary" type="submit">Kabul et</button>
+                        </form>
+                        <form asp-action="Reject" asp-route-id="@invitation.Id" method="post">
+                            <button class="pen-button pen-secondary" type="submit">Reddet</button>
+                        </form>
+                    }
+                    else if (invitation.Status == InvitationStatus.Pending)
+                    {
+                        <span class="pen-invitation-status">Proje arşivlendi</span>
+                    }
+                </div>
+            }
+        </div>
+    }
+</section>
